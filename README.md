@@ -224,3 +224,102 @@ Le suivi d'expédition doit rester cohérent avec l'état de la commande.
 - Chaque microservice doit contrôler les opérations relevant de sa responsabilité.
 
 **Livrables :** code source des microservices, instructions de lancement, description des communications interservices et preuves des tests effectués.
+# Inventory Microservice - Labs 4 to 9
+
+## Technologies
+
+- FastAPI, Python
+- PostgreSQL
+- Apache Kafka
+- gRPC avec mTLS
+- JWT et OAuth2
+- Docker et Kubernetes
+- CQRS et Saga Compensation
+
+## Docker Image
+
+```bash
+docker pull moonlight2322/inventory-service:3.0
+```
+
+## Configuration locale
+
+Prérequis : Docker Desktop, Python et OpenSSL.
+
+Générer une clé JWT locale :
+
+```powershell
+$env:JWT_SECRET = python -c "import secrets; print(secrets.token_hex(32))"
+"JWT_SECRET=$env:JWT_SECRET" | Set-Content .env -Encoding ascii
+```
+
+Avant le démarrage, générer les certificats mTLS avec une CA
+de confiance commune aux services.
+
+Placer les fichiers suivants dans inventory-backend/certs/ :
+
+- ca.crt
+- server.crt
+- server.key
+
+Ne jamais publier les clés privées ni le fichier .env.
+
+## Démarrage
+
+```bash
+docker compose up -d
+```
+
+PostgreSQL initialise automatiquement les tables sur un volume neuf.
+
+## CQRS Consumer
+
+```bash
+docker exec -d inventory-container python -u cqrs_consumer.py
+```
+
+## Interfaces
+
+- REST : http://localhost:8087
+- Swagger : http://localhost:8087/docs
+- gRPC : localhost:50051
+- Kafka depuis Docker : kafka:29092
+- PostgreSQL depuis Docker : postgres:5432
+
+## Authentification
+
+Les endpoints Inventory nécessitent un JWT valide.
+
+Permissions :
+- inventory:read
+- inventory:write
+
+Pour les tests locaux uniquement :
+
+```bash
+docker exec inventory-container python generate_token.py "inventory:read inventory:write"
+```
+
+Le serveur OAuth2 de démonstration utilise oauth_server.py,
+JWT_SECRET et OAUTH_CLIENT_SECRET.
+
+## Kubernetes
+
+Les manifests sont disponibles dans kubernetes/.
+
+Le déploiement nécessite PostgreSQL, Kafka, les Secrets
+inventory-secrets et inventory-mtls ainsi que Metrics Server pour HPA.
+
+## Validation
+
+- REST, gRPC, Kafka, PostgreSQL : testés localement.
+- CQRS et compensation Saga : testés localement.
+- JWT, mTLS et OAuth2 : tests principaux réalisés.
+- NGINX Weighted Load Balancing : testé.
+- HPA : simulation validée.
+- Déploiement Kubernetes final et HPA réel : non validés
+  en raison des problèmes du cluster local.
+- Initialisation PostgreSQL sur un volume neuf : à valider.
+- Intégration distribuée complète : à réaliser avec les autres services.
+
+
