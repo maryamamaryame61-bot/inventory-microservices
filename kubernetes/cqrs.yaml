@@ -1,0 +1,41 @@
+﻿apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: inventory-cqrs
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: inventory-cqrs
+  template:
+    metadata:
+      labels:
+        app: inventory-cqrs
+    spec:
+      containers:
+        - name: cqrs-consumer
+          image: moonlight2322/inventory-service:3.0
+          command: ["python", "-u", "cqrs_consumer.py"]
+          env:
+            - name: KAFKA_SERVER
+              value: "kafka:29092"
+            - name: DB_HOST
+              value: "postgres"
+            - name: DB_PORT
+              value: "5432"
+            - name: DB_NAME
+              value: "inventory_db"
+            - name: DB_USER
+              value: "inventory_user"
+            - name: DB_PASSWORD
+              valueFrom:
+                secretKeyRef:
+                  name: inventory-secrets
+                  key: DB_PASSWORD
+          resources:
+            requests:
+              cpu: "50m"
+              memory: "64Mi"
+            limits:
+              cpu: "200m"
+              memory: "128Mi"
