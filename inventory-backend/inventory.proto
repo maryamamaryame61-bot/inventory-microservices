@@ -1,0 +1,25 @@
+
+syntax = "proto3";
+
+package inventory;
+
+// Service exposed by Inventory
+service InventoryService {
+    rpc CheckAvailability (CheckRequest) returns (CheckResponse);
+}
+
+// Request: products and requested quantities
+message CheckRequest {
+    repeated InventoryItem items = 1;
+}
+
+message InventoryItem {
+    int32 productId = 1;
+    int32 quantity = 2;
+}
+
+// Response: availability result
+message CheckResponse {
+    bool available = 1;
+}
+
